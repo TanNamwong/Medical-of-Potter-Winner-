@@ -131,6 +131,7 @@ header h1{font-size:20px}header .lg{width:1.7em;height:1.7em;vertical-align:-.5e
 </head>
 <body>
 <header><div class="hrow"><h1><span class="lg"></span> HFamily Health</h1><div class="modes" role="group" aria-label="โหมด"><button data-m="kid" aria-pressed="true" type="button">👶 ลูก</button><button data-m="adult" aria-pressed="false" type="button">👪 พ่อแม่</button></div></div></header>
+<div id="errBar" class="bar hide" role="alert" style="background:#ffe3e0;color:#9b1c13"><span id="errTxt"></span><button id="errFix" type="button">ล้างแคช</button></div>
 <div id="upd" class="bar upd hide" role="status"><span>🎉 มีเวอร์ชันใหม่ ข้อมูลที่จดไว้จะไม่หาย</span><button id="updNow" type="button">อัปเดตเลย</button><button id="updLater" class="ghost" type="button" aria-label="ไว้ทีหลัง">✕</button></div>
 <div id="ins" class="bar hide"><span id="insTxt"></span><button id="insBtn" type="button">ติดตั้ง</button><button id="insX" class="ghost" type="button" aria-label="ปิด">✕</button></div>
 <div id="bkBar" class="bar upd hide" role="status"><span id="bkTxt"></span><button id="bkNow" type="button">สำรองเลย</button></div>
@@ -325,6 +326,7 @@ header h1{font-size:20px}header .lg{width:1.7em;height:1.7em;vertical-align:-.5e
       <p class="note" id="insInfo"></p>
       <button class="btn light" id="insBtn2" type="button">📲 ติดตั้งแอปลงเครื่อง</button>
       <button class="btn light" id="chkUpd" type="button">🔄 ตรวจสอบเวอร์ชันใหม่</button>
+      <button class="btn light" id="repairBtn" type="button">🛠️ ล้างแคชแอปแล้วโหลดใหม่ (ข้อมูลไม่หาย)</button>
       <p class="note" id="verTxt" role="status"></p>
     </div>
     <div class="card">
@@ -358,6 +360,14 @@ header h1{font-size:20px}header .lg{width:1.7em;height:1.7em;vertical-align:-.5e
   <button data-t="more"><i>🎈</i>เพิ่มเติม<span class="dot hide" id="dot"></span></button>
 </nav>
 <script>
+window.__errs=[];
+function showErr(){var b=document.getElementById("errBar");if(b&&__errs.length){b.classList.remove("hide");document.getElementById("errTxt").textContent="⚠️ มีข้อผิดพลาดในแอป: "+__errs[__errs.length-1]}}
+function sf(f){try{f()}catch(e){__errs.push((e&&e.message)||String(e));showErr()}}
+window.addEventListener("error",function(e){__errs.push((e.message||"error")+(e.lineno?" (บรรทัด "+e.lineno+")":""));showErr()});
+(function(){var o=HTMLFormElement.prototype.addEventListener;HTMLFormElement.prototype.addEventListener=function(t,f,c){if(t==="submit")this.__sub=f;return o.call(this,t,f,c)}})();
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('button[type="submit"]');if(!b||!b.form||!b.form.__sub)return;var f=b.form;e.preventDefault();if(f.checkValidity&&!f.checkValidity()){f.reportValidity();return}f.__sub.call(f,{preventDefault:function(){},target:f,currentTarget:f})},true);
+document.addEventListener("keydown",function(e){var t=e.target;if(e.key!=="Enter"||!t||!t.form||t.tagName==="TEXTAREA"||t.tagName==="BUTTON")return;var b=t.form.querySelector('button[type="submit"]');if(b){e.preventDefault();b.click()}},true);
+async function repair(){try{if(navigator.serviceWorker){var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}if(window.caches){var ks=await caches.keys();for(var j=0;j<ks.length;j++)await caches.delete(ks[j])}}catch(e){}location.reload()}
 var KEY="kidsMedLog.v1",S,T="ill",$=function(i){return document.getElementById(i)};
 function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&d.kids)return d}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("msg").textContent="บันทึกลงเครื่องไม่ได้ กรุณาสำรองข้อมูลเก็บไว้"}}
@@ -420,7 +430,7 @@ $("rs").addEventListener("click",function(){try{var d=JSON.parse($("bk").value);
 $("cdate").value=today();render();
 
 /* ===== ติดตั้งแอป + แจ้งอัปเดต ===== */
-var APP_VERSION="1.5.0",dp=null,reg=null,wantReload=false;
+var APP_VERSION="1.5.1",dp=null,reg=null,wantReload=false;
 var UA=navigator.userAgent,isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var isStd=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 var isSafari=/safari/i.test(UA)&&!/crios|fxios|edgios|opr\//i.test(UA);
@@ -494,7 +504,7 @@ function renderExtra(){var k=kid();
   var n=S.stars[k.id]||0,lv=n>=30?["👑","ราชาแห่งความกล้า"]:n>=15?["🦄","ยูนิคอร์นจอมพลัง"]:n>=5?["🐥","ไก่น้อยกล้าหาญ"]:["🐣","ลูกเจี๊ยบน้อย"];
   $("starBox").innerHTML='<div style="text-align:center;font-size:46px;line-height:1.2">'+lv[0]+'</div><div style="text-align:center;font-weight:700">'+lv[1]+' — '+n+' ดวง</div><div style="text-align:center;font-size:24px;margin-top:6px;word-break:break-all">'+(n?"⭐".repeat(Math.min(n,40)):'<span class="note">กดปุ่มด้านล่างทุกครั้งที่กินยาเก่ง</span>')+'</div>';
   renderTimers()}
-var _render=render;render=function(){_render();renderExtra()};
+var _render=render;render=function(){sf(_render);sf(renderExtra)};
 document.querySelector("#fa").addEventListener("click",function(e){var b=e.target.closest(".seg");if(!b)return;var g=b.parentNode.children;Array.prototype.forEach.call(g,function(x){x.setAttribute("aria-pressed",x===b)});if(b.dataset.ty)aType=b.dataset.ty;if(b.dataset.sv)aSev=+b.dataset.sv});
 $("fa").addEventListener("submit",function(e){e.preventDefault();upsert("alg",{id:editAlg||"a"+Date.now(),kid:kid().id,type:aType,name:$("an").value.trim(),react:$("ar").value.trim(),sev:aSev,date:$("ad").value,note:$("ano").value.trim()});editAlg=null;save();$("fa").reset();render()});
 $("algList").addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b)arm(b,function(){S.alg=S.alg.filter(function(a){return a.id!==b.dataset.a});save();render()})});
@@ -520,7 +530,7 @@ $("timers").addEventListener("click",function(e){var g=e.target.closest("[data-t
   if(d)arm(d,function(){S.timers=S.timers.filter(function(t){return t.id!==d.dataset.td});save();renderTimers()})});
 $("starBtn").addEventListener("click",function(){var id=kid().id;S.stars[id]=(S.stars[id]||0)+1;save();renderExtra()});
 setInterval(function(){if(!$("p-sp").classList.contains("hide"))renderTimers()},3e4);
-render();
+sf(render);
 
 /* ===== ตู้เซฟ: รหัสป้องกัน + เข้ารหัส + รูปภาพ ===== */
 var enc=new TextEncoder(),dec=new TextDecoder(),KEYM=null,ACC=[],urls=[],upKind="photo",tries=0,hid0=0,shown={},HAS=!!(window.crypto&&crypto.subtle);
@@ -595,7 +605,7 @@ $("pinCard").addEventListener("click",async function(e){var b=e.target.closest("
 function renderVt(){var k=kid();renderPin();$("secure").classList.toggle("hide",!KEYM);
   $("hnList").innerHTML=hnList().length?hnList().map(function(h){return'<div class="item" style="margin-top:12px;border-left-color:var(--sky)"><b>🏥 '+esc(h.hosp)+'</b><p>HN <b>'+esc(h.hn)+'</b></p><button class="del" data-hd="'+h.id+'" type="button">ลบรายการนี้</button></div>'}).join(""):'<div class="empty">🏥<br>ยังไม่มีเลข HN ของ'+esc(k.name)+'</div>';
   if(KEYM)renderAcc();renderPhotos()}
-var _r3=render;render=function(){_r3();renderVt()};
+var _r3=render;render=function(){sf(_r3);sf(renderVt)};
 var editIll=null,editChk=null,editAlg=null,SUB="chk",pend=null,vSel="";
 function upsert(n,o){var a=S[n],i=-1;for(var j=0;j<a.length;j++)if(a[j].id===o.id)i=j;if(i>-1)a[i]=o;else a.push(o)}
 function bkMsg(m){$("bkMsg").textContent=m}
@@ -765,8 +775,8 @@ function renderHero(){var k=kid();if(k.adult){renderHeroA(k);return}var i=Math.m
    tl("vac","💉","วัคซีนถัดไป",vt)+
    tl("chk","⚖️","น้ำหนักล่าสุด",wl[0]?esc(wl[0].w)+" กก.<small>"+fd(wl[0].d)+"</small>":"ยังไม่มี<small>แตะเพื่อจดน้ำหนัก</small>")+'</div>'}
 $("hero").addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(!b)return;var g=b.dataset.go;if(g==="ill"){$("illList").scrollIntoView({behavior:"smooth"});return}showTab("chk");showSub(g)});
-function renderNew(){renderHero();renderHub();renderAppt();renderVac();renderGr();renderCost();
-  $("fc").querySelector('button[type="submit"]').textContent=editChk?"💾 บันทึกการแก้ไข":"💾 บันทึกการตรวจ";$("fa").querySelector('button[type="submit"]').textContent=editAlg?"💾 บันทึกการแก้ไข":"💾 บันทึกการแพ้";checkBackup();refreshInfo()}
+function renderNew(){[renderHero,renderHub,renderAppt,renderVac,renderGr,renderCost].forEach(sf);
+  $("fc").querySelector('button[type="submit"]').textContent=editChk?"💾 บันทึกการแก้ไข":"💾 บันทึกการตรวจ";$("fa").querySelector('button[type="submit"]').textContent=editAlg?"💾 บันทึกการแก้ไข":"💾 บันทึกการแพ้";sf(checkBackup);sf(refreshInfo)}
 $("wlf").addEventListener("submit",function(e){e.preventDefault();var id="k"+Date.now();S.kids.push({id:id,name:$("wln").value.trim(),birth:$("wlb").value,sex:$("wls").value,adult:S.mode==="adult"});S.cur=id;save();$("wl").classList.add("hide");$("wlf").reset();render();showTab("ill")});
 
 /* ===== โหมดพ่อแม่ (ผู้ใหญ่) ===== */
@@ -822,9 +832,10 @@ $("pdfBtn").addEventListener("click",function(){var k=kid();if(!k.adult)return;v
   var L=chkA(k).slice(0,8),nx=h2.nextElementSibling;h2.textContent="ค่าสัญญาณชีพ (ล่าสุด)";
   var t=L.length?'<table><tr><th>วันที่</th><th>ค่าที่บันทึก</th><th>หมายเหตุ</th></tr>'+L.map(function(c){return'<tr><td>'+esc(dts(c))+'</td><td>'+pillsA(c).replace(/<span class="pill">/g,"").replace(/<\/span>/g,"; ")+'</td><td>'+esc(c.note)+'</td></tr>'}).join("")+'</table>':"<p>ไม่มีข้อมูล</p>";
   if(nx){var d=document.createElement("div");d.innerHTML=t;nx.replaceWith(d.firstChild)}});
-var _r4=render;render=function(){$("wl").classList.toggle("hide",peopleMode().length>0);welcomeUI();_r4();renderNew();adultUI()};
+var _r4=render;render=function(){sf(function(){$("wl").classList.toggle("hide",peopleMode().length>0);welcomeUI()});sf(_r4);sf(renderNew);sf(adultUI)};
+$("repairBtn").addEventListener("click",repair);$("errFix").addEventListener("click",repair);
 if(navigator.storage&&navigator.storage.persist&&navigator.storage.persisted)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist().then(refreshInfo)}).catch(function(){});
-render();if(S.sec)lockNow();
+sf(render);if(S.sec)sf(lockNow);
 </script>
 </body>
 </html>
