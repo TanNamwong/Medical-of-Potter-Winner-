@@ -360,7 +360,7 @@ header h1{font-size:20px}header .lg{width:1.7em;height:1.7em;vertical-align:-.5e
   <button data-t="more"><i>🎈</i>เพิ่มเติม<span class="dot hide" id="dot"></span></button>
 </nav>
 <script>
-window.__errs=[];
+window.__errs=[];var AE=["🧑","👨","👩"];
 function showErr(){var b=document.getElementById("errBar");if(b&&__errs.length){b.classList.remove("hide");document.getElementById("errTxt").textContent="⚠️ มีข้อผิดพลาดในแอป: "+__errs[__errs.length-1]}}
 function sf(f){try{f()}catch(e){__errs.push((e&&e.message)||String(e));showErr()}}
 window.addEventListener("error",function(e){__errs.push((e.message||"error")+(e.lineno?" (บรรทัด "+e.lineno+")":""));showErr()});
@@ -427,10 +427,10 @@ $("addKid").addEventListener("click",function(){var n=$("newKid").value.trim();i
 $("delKid").addEventListener("click",function(){var b=$("delKid"),id=kid().id;arm(b,function(){S.kids=S.kids.filter(function(k){return k.id!==id});S.ill=S.ill.filter(function(l){return l.kid!==id});S.chk=S.chk.filter(function(c){return c.kid!==id});S.alg=S.alg.filter(function(a){return a.kid!==id});S.timers=S.timers.filter(function(t){return t.kid!==id});delete S.stars[id];S.hn=(S.hn||[]).filter(function(h){return h.kid!==id});purgeKid(id);S.cur=S.kids[0]&&S.kids[0].id;save();render()})});
 $("mk").addEventListener("click",function(){$("bk").value=JSON.stringify(S);$("bk").select();try{document.execCommand("copy");$("msg").textContent="สร้างข้อมูลสำรองแล้ว คัดลอกไปเก็บไว้ในโน้ตหรือแชตของตัวเอง"}catch(e){$("msg").textContent="กดค้างที่ข้อความแล้วเลือกคัดลอก"}});
 $("rs").addEventListener("click",function(){try{var d=JSON.parse($("bk").value);if(!d.kids)throw 0;S=d;migrate();S.cur=S.cur||S.kids[0].id;save();render();if(S.sec)lockNow();$("msg").textContent="กู้คืนข้อมูลเรียบร้อย (รูปภาพไม่รวมในข้อมูลสำรอง)"}catch(e){$("msg").textContent="ข้อความสำรองไม่ถูกต้อง กรุณาวางข้อความที่สร้างจากปุ่มสำรองให้ครบทั้งหมด"}});
-$("cdate").value=today();render();
+$("cdate").value=today();
 
 /* ===== ติดตั้งแอป + แจ้งอัปเดต ===== */
-var APP_VERSION="1.5.1",dp=null,reg=null,wantReload=false;
+var APP_VERSION="1.5.2",dp=null,reg=null,wantReload=false;
 var UA=navigator.userAgent,isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var isStd=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 var isSafari=/safari/i.test(UA)&&!/crios|fxios|edgios|opr\//i.test(UA);
@@ -530,7 +530,6 @@ $("timers").addEventListener("click",function(e){var g=e.target.closest("[data-t
   if(d)arm(d,function(){S.timers=S.timers.filter(function(t){return t.id!==d.dataset.td});save();renderTimers()})});
 $("starBtn").addEventListener("click",function(){var id=kid().id;S.stars[id]=(S.stars[id]||0)+1;save();renderExtra()});
 setInterval(function(){if(!$("p-sp").classList.contains("hide"))renderTimers()},3e4);
-sf(render);
 
 /* ===== ตู้เซฟ: รหัสป้องกัน + เข้ารหัส + รูปภาพ ===== */
 var enc=new TextEncoder(),dec=new TextDecoder(),KEYM=null,ACC=[],urls=[],upKind="photo",tries=0,hid0=0,shown={},HAS=!!(window.crypto&&crypto.subtle);
@@ -780,7 +779,7 @@ function renderNew(){[renderHero,renderHub,renderAppt,renderVac,renderGr,renderC
 $("wlf").addEventListener("submit",function(e){e.preventDefault();var id="k"+Date.now();S.kids.push({id:id,name:$("wln").value.trim(),birth:$("wlb").value,sex:$("wls").value,adult:S.mode==="adult"});S.cur=id;save();$("wl").classList.add("hide");$("wlf").reset();render();showTab("ill")});
 
 /* ===== โหมดพ่อแม่ (ผู้ใหญ่) ===== */
-var editChkA=null,AE=["🧑","👨","👩"];
+var editChkA=null;
 var AM=[["bp","❤️","ความดันโลหิต","mmHg"],["hr","💓","ชีพจร","ครั้ง/นาที"],["spo2","🫁","SpO₂","%"],["rr","🌬️","อัตราการหายใจ","ครั้ง/นาที"],["glu","🩸","น้ำตาลปลายนิ้ว","mg/dL"],["tmp","🌡️","อุณหภูมิร่างกาย","°C"],["w","⚖️","น้ำหนัก","kg"],["h","📏","ส่วนสูง","cm"]];
 function pav(x,i){return x.adult?(x.sex==="f"?"👩":x.sex==="m"?"👨":AE[i%AE.length]):KE[i%KE.length]}
 function setMode(m){S.mode=m;S.cur=null;save();showTab("ill");showSub("hub");render()}
