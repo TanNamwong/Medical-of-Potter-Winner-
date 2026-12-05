@@ -349,7 +349,7 @@ header h1{font-size:20px}header .lg{width:1.7em;height:1.7em;vertical-align:-.5e
 <form id="wlf" autocomplete="off"><input id="wln" required placeholder="ชื่อเด็ก (ชื่อเล่นก็ได้)" aria-label="ชื่อเด็ก"><label for="wlb">🎂 วันเกิด <span>(ถ้ามี)</span></label><input id="wlb" type="date"><label for="wls">เพศ <span>(ใช้กับกราฟเทียบเกณฑ์)</span></label><select id="wls"><option value="">ไม่ระบุ</option><option value="m">ชาย</option><option value="f">หญิง</option></select>
 <button class="btn" type="submit">เริ่มใช้งาน 🎈</button></form><button class="del" id="wlSw" type="button" style="margin-top:10px"></button></div></div>
 <div id="lock" class="hide" role="dialog" aria-modal="true" aria-label="ใส่รหัสเพื่อเปิดแอป"><div class="lk"><span class="lg big"></span><h2>HFamily Health</h2><p class="note">ใส่รหัสเพื่อเปิดแอป</p>
-<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="รหัสป้องกัน" placeholder="••••••"><button class="btn" id="unlockBtn" type="button">🔓 เปิดแอป</button><p class="warn hide" id="lkMsg" role="alert"></p><button class="del" id="forgot" type="button">ลืมรหัส? ล้างตู้เซฟแล้วตั้งใหม่</button></div></div>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="รหัสป้องกัน" placeholder="••••••"><button class="btn" id="unlockBtn" type="button">🔓 เปิดแอป</button><button class="btn light hide" id="bioBtn" type="button">👆 ปลดล็อกด้วยลายนิ้วมือ</button><p class="warn hide" id="lkMsg" role="alert"></p><button class="del" id="forgot" type="button">ลืมรหัส? ล้างตู้เซฟแล้วตั้งใหม่</button></div></div>
 <div id="pv" class="hide" role="dialog" aria-label="ดูรูป"></div>
 <nav aria-label="เมนูหลัก">
   <button data-t="ill" aria-current="page"><i>🤒</i>การป่วย</button>
@@ -430,7 +430,7 @@ $("rs").addEventListener("click",function(){try{var d=JSON.parse($("bk").value);
 $("cdate").value=today();
 
 /* ===== ติดตั้งแอป + แจ้งอัปเดต ===== */
-var APP_VERSION="1.5.2",dp=null,reg=null,wantReload=false;
+var APP_VERSION="1.6.0",dp=null,reg=null,wantReload=false;
 var UA=navigator.userAgent,isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 var isStd=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 var isSafari=/safari/i.test(UA)&&!/crios|fxios|edgios|opr\//i.test(UA);
@@ -549,13 +549,13 @@ function purgeKid(id){pAll().then(function(a){return Promise.all(a.filter(functi
 async function loadVault(){ACC=[];if(S.vault){try{ACC=JSON.parse(dec.decode(await unseal(KEYM,ub64(S.vault))))}catch(e){ACC=[]}}}
 async function saveVault(){S.vault=b64(await seal(KEYM,enc.encode(JSON.stringify(ACC))));save()}
 async function setupKey(pin){var salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(pin,salt);return{key:key,sec:{salt:b64(salt),chk:b64(await seal(key,enc.encode("ok")))}}}
-function lockNow(){if(!S.sec)return;KEYM=null;ACC=[];shown={};$("em").classList.add("hide");$("pv").classList.add("hide");$("pin").value="";$("lkMsg").classList.add("hide");$("lock").classList.remove("hide");renderVt()}
+function lockNow(){if(!S.sec)return;KEYM=null;ACC=[];shown={};$("em").classList.add("hide");$("pv").classList.add("hide");$("pin").value="";$("lkMsg").classList.add("hide");$("lock").classList.remove("hide");renderVt();updBio();if(BIO&&document.visibilityState==="visible")setTimeout(bioUnlock,250)}
 async function tryUnlock(){var pin=$("pin").value,m=$("lkMsg");if(!/^\d{4,8}$/.test(pin))return;
   try{var key=await derive(pin,ub64(S.sec.salt));await unseal(key,ub64(S.sec.chk));KEYM=key;tries=0;await loadVault();$("lock").classList.add("hide");$("pin").value="";renderVt()}
   catch(e){tries++;$("pin").value="";m.textContent=tries>=5?"ใส่รหัสผิดหลายครั้ง รอ 30 วินาทีแล้วลองใหม่":"รหัสไม่ถูกต้อง ("+tries+"/5)";m.classList.remove("hide");
     if(tries>=5){$("unlockBtn").disabled=true;setTimeout(function(){tries=0;$("unlockBtn").disabled=false;m.classList.add("hide")},3e4)}}}
 $("unlockBtn").addEventListener("click",tryUnlock);$("pin").addEventListener("keydown",function(e){if(e.key==="Enter")tryUnlock()});
-$("forgot").addEventListener("click",function(){var b=$("forgot");arm(b,function(){S.sec=null;S.vault=null;KEYM=null;ACC=[];save();pAll().then(function(a){return Promise.all(a.filter(function(p){return p.kind==="id"}).map(function(p){return pDel(p.id)}))}).catch(function(){}).then(function(){$("lock").classList.add("hide");renderVt();flash("ล้างตู้เซฟแล้ว ตั้งรหัสใหม่ได้ที่แท็บตู้เซฟ")})})});
+$("forgot").addEventListener("click",function(){var b=$("forgot");arm(b,function(){S.sec=null;S.vault=null;KEYM=null;ACC=[];BIO=false;bDel().catch(function(){});save();pAll().then(function(a){return Promise.all(a.filter(function(p){return p.kind==="id"}).map(function(p){return pDel(p.id)}))}).catch(function(){}).then(function(){$("lock").classList.add("hide");renderVt();flash("ล้างตู้เซฟแล้ว ตั้งรหัสใหม่ได้ที่แท็บตู้เซฟ")})})});
 document.addEventListener("visibilitychange",function(){if(document.hidden)hid0=Date.now();else if(S.sec&&KEYM&&Date.now()-hid0>6e4)lockNow()});
 function hnList(){var id=kid().id;return S.hn.filter(function(h){return h.kid===id})}
 function hnBox(){var L=hnList();return L.length?'<div class="emb"><b>🏥 เลข HN</b><br>'+L.map(function(h){return esc(h.hosp)+": "+esc(h.hn)}).join("<br>")+'</div>':""}
@@ -590,7 +590,7 @@ $("accList").addEventListener("click",function(e){var t=e.target,sh=t.closest("[
 function renderPin(){var c=$("pinCard");
   if(!HAS){c.innerHTML='<h2>🔒 รหัสป้องกัน</h2><p class="warn">เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส กรุณาเปิดแอปผ่านเว็บไซต์ https</p>';return}
   if(!S.sec){c.innerHTML='<h2>🔒 ตั้งรหัสป้องกันแอป</h2><p class="note">ตัวเลข 4–8 หลัก (แนะนำ 6 หลัก) ใช้ล็อกแอปและเข้ารหัสรูปบัตร กับบัญชีรหัสผ่านในตู้เซฟ ตั้งแล้วจึงจะใช้ส่วนบัตรและบัญชีได้ ถ้าลืมรหัส ข้อมูลในตู้เซฟกู้คืนไม่ได้</p><input id="pn1" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสใหม่" aria-label="รหัสใหม่" autocomplete="new-password"><input id="pn2" type="password" inputmode="numeric" maxlength="8" placeholder="ยืนยันรหัสอีกครั้ง" aria-label="ยืนยันรหัส" autocomplete="new-password"><button class="btn" data-pa="set" type="button">🔒 ตั้งรหัสป้องกัน</button>';return}
-  c.innerHTML='<h2>🔒 รหัสป้องกัน: เปิดอยู่ ✅</h2><p class="note">แอปจะล็อกเองเมื่อออกจากแอปเกิน 1 นาที</p><button class="btn light" data-pa="lock" type="button">🔒 ล็อกตอนนี้</button><details style="margin-top:8px"><summary style="font-weight:600;color:var(--navy);cursor:pointer;padding:6px 0">เปลี่ยนรหัส</summary><input id="po" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสเดิม" aria-label="รหัสเดิม" autocomplete="off"><input id="pn1" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสใหม่" aria-label="รหัสใหม่" autocomplete="new-password"><input id="pn2" type="password" inputmode="numeric" maxlength="8" placeholder="ยืนยันรหัสใหม่" aria-label="ยืนยันรหัสใหม่" autocomplete="new-password"><button class="btn light" data-pa="chg" type="button">เปลี่ยนรหัส</button></details>'}
+  c.innerHTML='<h2>🔒 รหัสป้องกัน: เปิดอยู่ ✅</h2><p class="note">แอปจะล็อกเองเมื่อออกจากแอปเกิน 1 นาที</p><button class="btn light" data-pa="lock" type="button">🔒 ล็อกตอนนี้</button><details style="margin-top:8px"><summary style="font-weight:600;color:var(--navy);cursor:pointer;padding:6px 0">เปลี่ยนรหัส</summary><input id="po" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสเดิม" aria-label="รหัสเดิม" autocomplete="off"><input id="pn1" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสใหม่" aria-label="รหัสใหม่" autocomplete="new-password"><input id="pn2" type="password" inputmode="numeric" maxlength="8" placeholder="ยืนยันรหัสใหม่" aria-label="ยืนยันรหัสใหม่" autocomplete="new-password"><button class="btn light" data-pa="chg" type="button">เปลี่ยนรหัส</button></details><div id="bioBox" style="margin-top:14px"></div>'}
 $("pinCard").addEventListener("click",async function(e){var b=e.target.closest("[data-pa]");if(!b)return;var a=b.dataset.pa;
   if(a==="lock"){lockNow();return}
   var n1=$("pn1").value,n2=$("pn2").value;if(!/^\d{4,8}$/.test(n1)){flash("รหัสต้องเป็นตัวเลข 4–8 หลัก");return}if(n1!==n2){flash("รหัสที่ยืนยันไม่ตรงกัน");return}
@@ -599,9 +599,9 @@ $("pinCard").addEventListener("click",async function(e){var b=e.target.closest("
     else{var ok=await derive($("po").value,ub64(S.sec.salt));try{await unseal(ok,ub64(S.sec.chk))}catch(x){flash("รหัสเดิมไม่ถูกต้อง");return}
       var all=(await pAll()).filter(function(p){return p.kind==="id"}),plain=[];for(var i=0;i<all.length;i++)plain.push(await unseal(ok,all[i].buf));
       var r2=await setupKey(n1);KEYM=r2.key;for(var j=0;j<all.length;j++){all[j].buf=await seal(KEYM,plain[j]);await pPut(all[j])}
-      S.sec=r2.sec;await saveVault();flash("เปลี่ยนรหัสแล้ว ✅")}
+      S.sec=r2.sec;await saveVault();BIO=false;try{await bDel()}catch(x){}flash("เปลี่ยนรหัสแล้ว ✅ (ถ้าเคยเปิดลายนิ้วมือ ต้องเปิดใหม่)")}
     renderVt()}catch(x){flash("ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง")}});
-function renderVt(){var k=kid();renderPin();$("secure").classList.toggle("hide",!KEYM);
+function renderVt(){var k=kid();renderPin();sf(renderBio);$("secure").classList.toggle("hide",!KEYM);
   $("hnList").innerHTML=hnList().length?hnList().map(function(h){return'<div class="item" style="margin-top:12px;border-left-color:var(--sky)"><b>🏥 '+esc(h.hosp)+'</b><p>HN <b>'+esc(h.hn)+'</b></p><button class="del" data-hd="'+h.id+'" type="button">ลบรายการนี้</button></div>'}).join(""):'<div class="empty">🏥<br>ยังไม่มีเลข HN ของ'+esc(k.name)+'</div>';
   if(KEYM)renderAcc();renderPhotos()}
 var _r3=render;render=function(){sf(_r3);sf(renderVt)};
@@ -831,6 +831,37 @@ $("pdfBtn").addEventListener("click",function(){var k=kid();if(!k.adult)return;v
   var L=chkA(k).slice(0,8),nx=h2.nextElementSibling;h2.textContent="ค่าสัญญาณชีพ (ล่าสุด)";
   var t=L.length?'<table><tr><th>วันที่</th><th>ค่าที่บันทึก</th><th>หมายเหตุ</th></tr>'+L.map(function(c){return'<tr><td>'+esc(dts(c))+'</td><td>'+pillsA(c).replace(/<span class="pill">/g,"").replace(/<\/span>/g,"; ")+'</td><td>'+esc(c.note)+'</td></tr>'}).join("")+'</table>':"<p>ไม่มีข้อมูล</p>";
   if(nx){var d=document.createElement("div");d.innerHTML=t;nx.replaceWith(d.firstChild)}});
+/* ===== ปลดล็อกด้วยลายนิ้วมือ (WebAuthn) ===== */
+var BIO=false,BSUP=!!(window.PublicKeyCredential&&navigator.credentials&&HAS),bdb=null;
+function bopen(){return new Promise(function(res,rej){if(bdb)return res(bdb);if(!window.indexedDB)return rej(new Error("no idb"));var r=indexedDB.open("khBio",1);r.onupgradeneeded=function(){r.result.createObjectStore("k",{keyPath:"id"})};r.onsuccess=function(){bdb=r.result;res(bdb)};r.onerror=function(){rej(r.error)}})}
+function btx(mode,fn){return bopen().then(function(d){return new Promise(function(res,rej){var t=d.transaction("k",mode),q=fn(t.objectStore("k"));t.oncomplete=function(){res(q&&q.result)};t.onerror=function(){rej(t.error)}})})}
+function bGet(){return btx("readonly",function(o){return o.get("bio")}).catch(function(){return null})}
+function bPut(x){return btx("readwrite",function(o){return o.put(x)})}
+function bDel(){return btx("readwrite",function(o){return o.delete("bio")})}
+function updBio(){$("bioBtn").classList.toggle("hide",!(BIO&&BSUP&&S.sec))}
+async function pinBits(pin,salt){var m=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:250000,hash:"SHA-256"},m,256)}
+async function bioUnlock(){var rec=await bGet();if(!rec||!S.sec||rec.salt!==S.sec.salt){BIO=false;updBio();return false}
+  try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:rec.cred,transports:["internal"]}],userVerification:"required",timeout:60000}});
+    var bits=await unseal(rec.dev,rec.wrapped),key=await crypto.subtle.importKey("raw",bits,{name:"AES-GCM"},false,["encrypt","decrypt"]);await unseal(key,ub64(S.sec.chk));
+    KEYM=key;tries=0;await loadVault();$("lock").classList.add("hide");$("pin").value="";renderVt();return true}catch(e){return false}}
+$("bioBtn").addEventListener("click",function(){bioUnlock().then(function(ok){if(!ok){var m=$("lkMsg");m.textContent="ปลดล็อกด้วยลายนิ้วมือไม่สำเร็จ ลองใหม่หรือใส่รหัสแทน";m.classList.remove("hide")}})});
+async function renderBio(){var b=$("bioBox");if(!b||!S.sec)return;
+  if(!BSUP){b.innerHTML='<p class="note">👆 ลายนิ้วมือ: เบราว์เซอร์นี้ไม่รองรับ (ต้องเปิดแอปผ่านเว็บ https ที่ติดตั้งแล้ว)</p>';return}
+  var av=false;try{av=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){}
+  if(!av){b.innerHTML='<p class="note">👆 ลายนิ้วมือ: ยังใช้ไม่ได้ เครื่องนี้ไม่มีเซนเซอร์ หรือยังไม่ได้ตั้งค่าลายนิ้วมือ/ใบหน้า/ล็อกหน้าจอในการตั้งค่าเครื่อง</p>';return}
+  var rec=await bGet();BIO=!!(rec&&rec.salt===S.sec.salt);updBio();
+  b.innerHTML=BIO?'<b>👆 ลายนิ้วมือ: เปิดใช้งานแล้ว ✅</b><p class="note">เปิดแอปครั้งถัดไปจะให้สแกนนิ้วแทนการพิมพ์รหัส (พิมพ์รหัสแทนได้เสมอ)</p><button class="btn light" data-bio="off" type="button">ปิดการใช้ลายนิ้วมือ</button>':
+   '<b>👆 ปลดล็อกด้วยลายนิ้วมือ</b><p class="note">ใช้ลายนิ้วมือ/ใบหน้าที่ตั้งไว้ในเครื่องแทนการพิมพ์รหัส ต้องยืนยันรหัสปัจจุบันก่อนเปิดใช้ รหัสยังจำเป็นเมื่อเปลี่ยนเครื่องหรือกู้คืนข้อมูล</p><input id="bpin" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสป้องกันปัจจุบัน" aria-label="รหัสป้องกันปัจจุบัน" autocomplete="off"><button class="btn light" data-bio="on" type="button">👆 เปิดใช้ลายนิ้วมือ</button>'}
+$("pinCard").addEventListener("click",async function(e){var t=e.target.closest("[data-bio]");if(!t)return;
+  if(t.dataset.bio==="off"){try{await bDel()}catch(x){}BIO=false;updBio();flash("ปิดการใช้ลายนิ้วมือแล้ว");renderBio();return}
+  var pin=($("bpin")||{}).value||"";if(!/^\d{4,8}$/.test(pin)){flash("ใส่รหัสป้องกันปัจจุบัน 4–8 หลักก่อน");return}
+  try{var bits=await pinBits(pin,ub64(S.sec.salt)),k=await crypto.subtle.importKey("raw",bits,{name:"AES-GCM"},false,["decrypt"]);
+    try{await unseal(k,ub64(S.sec.chk))}catch(x){flash("รหัสไม่ถูกต้อง");return}
+    var cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"HFamily Health"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"hfamily-user",displayName:"HFamily Health"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000,attestation:"none"}});
+    var dev=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),wrapped=await seal(dev,bits);
+    await bPut({id:"bio",cred:cred.rawId,dev:dev,wrapped:wrapped,salt:S.sec.salt});BIO=true;updBio();flash("เปิดใช้ลายนิ้วมือแล้ว ✅");renderBio()}
+  catch(x){flash(x&&x.name==="NotAllowedError"?"ยกเลิก หรือไม่ได้รับอนุญาตให้สแกน":"เครื่อง/เบราว์เซอร์นี้เปิดใช้ลายนิ้วมือไม่ได้")}});
+bGet().then(function(r){BIO=!!(r&&S.sec&&r.salt===S.sec.salt);updBio();if(BIO&&!KEYM&&!$("lock").classList.contains("hide")&&document.visibilityState==="visible")setTimeout(bioUnlock,250)});
 var _r4=render;render=function(){sf(function(){$("wl").classList.toggle("hide",peopleMode().length>0);welcomeUI()});sf(_r4);sf(renderNew);sf(adultUI)};
 $("repairBtn").addEventListener("click",repair);$("errFix").addEventListener("click",repair);
 if(navigator.storage&&navigator.storage.persist&&navigator.storage.persisted)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist().then(refreshInfo)}).catch(function(){});

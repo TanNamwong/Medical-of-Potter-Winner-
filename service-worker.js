@@ -1,5 +1,5 @@
 // HFamily Health — ทุกครั้งที่ปล่อยเวอร์ชันใหม่ ให้แก้ CACHE_NAME ให้ต่างจากเดิม
-const CACHE_NAME='kids-health-v1.5.2';
+const CACHE_NAME='kids-health-v1.6.0';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const c=await caches.open(CACHE_NAME);
